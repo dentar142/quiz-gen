@@ -115,6 +115,11 @@ python "$SKILL/scripts/parse_questions.py" --input mybank.docx --output q.json
 # Parse → JSON (XLSX/CSV)
 python "$SKILL/scripts/parse_xlsx.py" --input mybank.xlsx --output q.json
 
+# Deduplication keeps the first occurrence and renumbers the output.
+# Check stderr for conflicting answers or types before using the result.
+# Preview duplicates in one file (add --apply to rewrite it).
+python "$SKILL/scripts/dedupe.py" --input q.json
+
 # Merge multiple sources + dedup
 python "$SKILL/scripts/merge.py" --inputs a.json b.json --output merged.json --dedup
 

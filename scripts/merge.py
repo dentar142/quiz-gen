@@ -12,7 +12,7 @@ import argparse, json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import utc_now_iso, get_version, question_hash, file_sha256
+from common import utc_now_iso, get_version, question_hash, file_sha256, warn_answer_conflict
 
 
 def load_questions_json(path: str) -> dict:
@@ -29,7 +29,7 @@ def merge(inputs: list[str], output: str, dedup: bool) -> None:
     all_sources = []
     all_chapters: list[str] = []
     all_questions: list[dict] = []
-    seen_hashes: set[str] = set()
+    first_by_hash: dict[str, dict] = {}
     dup_count = 0
 
     for file_idx, path in enumerate(inputs):
@@ -60,10 +60,11 @@ def merge(inputs: list[str], output: str, dedup: bool) -> None:
 
             qh = q_copy["qhash"]
             if dedup:
-                if qh in seen_hashes:
+                if qh in first_by_hash:
+                    warn_answer_conflict(first_by_hash[qh], q_copy)
                     dup_count += 1
                     continue
-                seen_hashes.add(qh)
+                first_by_hash[qh] = q_copy
 
             all_questions.append(q_copy)
 

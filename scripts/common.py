@@ -181,6 +181,25 @@ def question_hash(q: dict) -> str:
     return hashlib.sha1(payload.encode("utf-8")).hexdigest()[:16]
 
 
+def _answer_key(q: dict):
+    kind, answer = q.get("type"), q.get("answer")
+    if kind == "multi" and isinstance(answer, str):
+        answer = sorted(answer)
+    elif kind == "fill" and isinstance(answer, list):
+        # Fill accepts any alternative after case and whitespace normalization.
+        answer = {" ".join(str(value).lower().split()) for value in answer}
+    return kind, answer
+
+
+def warn_answer_conflict(first: dict, duplicate: dict) -> None:
+    """Report different answer keys without changing first-wins behavior."""
+    if _answer_key(first) != _answer_key(duplicate):
+        print(f"WARNING: answer conflict or type mismatch: "
+              f"keep source={first.get('source_id', '-')} id={first.get('id')}, "
+              f"drop source={duplicate.get('source_id', '-')} id={duplicate.get('id')}",
+              file=sys.stderr)
+
+
 def file_sha256(path: str) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
