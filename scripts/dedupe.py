@@ -11,7 +11,7 @@ import argparse, json, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import utc_now_iso, get_version, question_hash
+from common import utc_now_iso, get_version, question_hash, warn_answer_conflict
 
 
 def load_questions_json(path: str) -> dict:
@@ -47,6 +47,7 @@ def report_duplicates(questions: list[dict], dups: dict[str, list[int]]) -> None
               f"{q_kept.get('question', '')[:60]!r}")
         for dup_idx in idxs[1:]:
             q_dup = questions[dup_idx]
+            warn_answer_conflict(q_kept, q_dup)
             print(f"    Drop  → id={q_dup.get('id')} (index {dup_idx}): "
                   f"{q_dup.get('question', '')[:60]!r}")
         print()
