@@ -399,3 +399,25 @@ def test_qhash_present_and_nonempty(fixture):
     """Every parsed question has a non-empty qhash fingerprint."""
     for q in questions(fixture):
         assert q.get("qhash"), f"{fixture} id={q['id']}: qhash missing or empty"
+
+
+def test_xlsx_false_answers(tmp_path):
+    """Excel stores 0 and FALSE as typed cells, unlike CSV."""
+    import json
+    import subprocess
+    import openpyxl
+
+    source = tmp_path / "answers.xlsx"
+    output = tmp_path / "answers.json"
+    book = openpyxl.Workbook()
+    book.active.append(["type", "question", "answer"])
+    for i, value in enumerate([0, False, 1, True, "0", "FALSE"]):
+        book.active.append(["tf", f"Statement {i}", value])
+    book.save(source)
+    book.close()
+
+    parser = Path(__file__).resolve().parents[1] / "scripts/parse_xlsx.py"
+    subprocess.run([sys.executable, str(parser), "--strict", "--input", str(source),
+                    "--output", str(output)], check=True)
+    rows = json.loads(output.read_text(encoding="utf8"))["questions"]
+    assert [q["answer"] for q in rows] == ["B", "B", "A", "A", "B", "B"]
