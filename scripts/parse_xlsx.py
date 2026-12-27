@@ -58,7 +58,7 @@ def normalize_answer(raw, qtype):
         if raw is None:
             return []
         return [p.strip() for p in re.split(r"[;；/|｜,，]\s*", str(raw).strip()) if p.strip()]
-    s = str(raw or "").strip().upper().replace(" ", "")
+    s = str("" if raw is None else raw).strip().upper().replace(" ", "")
     if qtype == "tf":
         if s in ("A", "B"):
             return s
