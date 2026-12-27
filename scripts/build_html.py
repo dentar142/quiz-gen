@@ -232,6 +232,14 @@ def build(args):
 # ---------------------------------------------------------------------------
 # Check
 # ---------------------------------------------------------------------------
+def read_json_constant(html, match):
+    """Parse one embedded value without treating semicolons in strings as delimiters."""
+    value, end = json.JSONDecoder().raw_decode(html, match.end())
+    if not re.compile(r"\s*;").match(html, end):
+        raise ValueError("expected ';' after JSON value")
+    return value
+
+
 def check(path):
     with open(path, encoding="utf-8") as f:
         html = f.read()
@@ -248,12 +256,12 @@ def check(path):
             warnings.append(f"placeholder NOT replaced: {tok}")
 
     # Verify DATA (required)
-    m = re.search(r"const DATA\s*=\s*(.*?);", html, re.DOTALL)
+    m = re.search(r"const DATA\s*=\s*", html)
     if not m:
         problems.append("DATA constant not found")
     else:
         try:
-            data = json.loads(m.group(1))
+            data = read_json_constant(html, m)
             qn = len(data.get("questions", []))
             cn = len(data.get("chapters", []))
             print(f"  questions: {qn}, chapters: {cn}")
@@ -263,22 +271,22 @@ def check(path):
             problems.append(f"DATA JSON invalid: {e}")
 
     # Verify I18N (optional)
-    m2 = re.search(r"const I18N\s*=\s*(.*?);", html, re.DOTALL)
+    m2 = re.search(r"const I18N\s*=\s*", html)
     if not m2:
         warnings.append("I18N constant not present (template uses hardcoded strings)")
     else:
         try:
-            json.loads(m2.group(1))
+            read_json_constant(html, m2)
         except Exception as e:
             problems.append(f"I18N JSON invalid: {e}")
 
     # Verify CONFIG (optional)
-    m3 = re.search(r"const CONFIG\s*=\s*(.*?);", html, re.DOTALL)
+    m3 = re.search(r"const CONFIG\s*=\s*", html)
     if not m3:
         warnings.append("CONFIG constant not present (template ignores build flags)")
     else:
         try:
-            json.loads(m3.group(1))
+            read_json_constant(html, m3)
         except Exception as e:
             problems.append(f"CONFIG JSON invalid: {e}")
 
